@@ -1,10 +1,17 @@
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.*;
 
 public class Main {
+    static class NumberRange {
+        long from;
+        long to;
+
+        NumberRange(long from, long to) {
+            this.from = from;
+            this.to = to;
+        }
+    }
     public static void main(String[] args) {
         //Path filePath = Paths.get("Day5/src/example.txt");
         Path filePath = Paths.get("Day5/src/input.txt");
@@ -13,30 +20,54 @@ public class Main {
         List<String> freshRange = new ArrayList<>();
         List<Long> ids = new ArrayList<>();
 
-        AtomicInteger freshCounter = new AtomicInteger();
-
         lines.forEach(line -> {
-           if (line.contains("-")) {
-               freshRange.add(line);
-           }
-           if (!line.contains("-") && !line.isEmpty()) {
-               ids.add(Long.parseLong(line));
-           }
+            if (line.contains("-")) {
+                freshRange.add(line);
+            }
+            if (!line.contains("-") && !line.isEmpty()) {
+                ids.add(Long.parseLong(line));
+            }
         });
 
-        for (int i = 0; i < ids.size(); i++) {
-            for (int j = 0; j < freshRange.size(); j++) {
-                long rangeFrom = Long.parseLong(freshRange.get(j).split("-")[0]);
-                long rangeTo = Long.parseLong(freshRange.get(j).split("-")[1]);
+        List<NumberRange> ranges = new ArrayList<>();
 
-                if (ids.get(i) >= rangeFrom && ids.get(i) <= rangeTo) {
-                    freshCounter.incrementAndGet();
-                    break;
-                }
-            }
+        for (int i = 0; i < freshRange.size(); i++) {
+            long rangeFrom = Long.parseLong(freshRange.get(i).split("-")[0]);
+            long rangeTo = Long.parseLong(freshRange.get(i).split("-")[1]);
+
+            ranges.add(new NumberRange(rangeFrom, rangeTo));
         }
 
+        ranges.sort(Comparator.comparingLong(r -> r.from));
 
-        System.out.println(freshCounter.get());
+        List<NumberRange> merged = new ArrayList<>();
+
+        long counter = 0;
+
+        for (NumberRange current : ranges) {
+
+            if (merged.isEmpty()) {
+                merged.add(current);
+                continue;
+            }
+
+            NumberRange previous = merged.get(merged.size() - 1);
+
+            if (current.from <= previous.to ||
+                    (previous.to != Long.MAX_VALUE && current.from == previous.to + 1)) {
+
+                previous.to = Math.max(previous.to, current.to);
+
+            } else {
+                merged.add(current);
+            }
+
+        }
+
+        for (NumberRange current : merged) {
+            counter += current.to - current.from + 1;
+        }
+
+        System.out.println("part 2 " + counter);
     }
 }
